@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 340" fill="none">
+<defs>
+ <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6d493"/><stop offset=".5" stop-color="#a76b31"/><stop offset="1" stop-color="#4d3021"/></linearGradient>
+ <radialGradient id="gl"><stop stop-color="#b77a3d" stop-opacity=".5"/><stop offset="1" stop-color="#1b1410" stop-opacity="0"/></radialGradient>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#d6a365" stroke-opacity=".13"/></pattern>
+</defs>
+<path fill="url(#gl)" d="M0 0h700v340H0z"/><path fill="url(#grid)" d="M0 0h700v340H0z"/>
+<g stroke="url(#g)" stroke-width="1.4" opacity=".65">
+<path d="M0 300 120 212 170 230 265 132 335 175 420 72 505 113 585 28 700 0"/>
+<path d="M0 317 120 236 170 252 265 154 335 197 420 94 505 135 585 50 700 22"/>
+<path d="M0 334 120 260 170 274 265 176 335 219 420 116 505 157 585 72 700 44"/>
+<path d="M45 340 120 284 170 296 265 198 335 241 420 138 505 179 585 94 700 66"/>
+<path d="M85 340 120 308 170 318 265 220 335 263 420 160 505 201 585 116 700 88"/>
+<path d="M145 340 265 242 335 285 420 182 505 223 585 138 700 110"/>
+<path d="M190 340 265 264 335 307 420 204 505 245 585 160 700 132"/>
+<path d="M235 340 265 286 335 329 420 226 505 267 585 182 700 154"/>
+<path d="M330 340 420 248 505 289 585 204 700 176"/>
+<path d="M385 340 420 270 505 311 585 226 700 198"/>
+<path d="M435 340 505 333 585 248 700 220"/>
+<path d="M500 340 585 270 700 242M545 340 585 292 700 264M590 340 620 314 700 286"/>
+</g><g stroke="#e6b86b" opacity=".35"><path d="m230 0 160 340M280 0l160 340M330 0l160 340M380 0l160 340M430 0l160 340M480 0l160 340M530 0l160 340"/></g>
+</svg>
