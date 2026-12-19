@@ -1,3 +1,4 @@
+import {recognizeImages} from './ocr-client.mjs';
 import {defaultRules,normalize,parseTeams,similarity,score,standings,validateRows} from './core.mjs';
 import {uid,demo} from './demo.mjs';
 const paths={
@@ -78,7 +79,7 @@ function rulesView(t){
 }
 function uploadView(kind){
  return head(kind==='lobby'?'Lobby analysis':'Match processing',kind==='lobby'?'Review player names and confirm lobby slots.':'Extract screenshot text and verify results before confirming.')+
- '<form id="upload-form" data-kind="'+kind+'" class="panel pad"><label class="field">Screenshot images<input name="images" type="file" accept="image/*" multiple required></label><p class="muted">Configure OCR_WORKER_URL on the server to extract text. Manual entry is always available.</p><div class="row"><button class="btn primary">'+icon('spark')+'Analyze screenshots</button>'+button('Enter manually',kind==='lobby'?'manual-lobby':'process')+'</div><div id="upload-status" class="muted"></div></form>'+
+ '<form id="upload-form" data-kind="'+kind+'" class="panel pad"><label class="field">Screenshot images<input name="images" type="file" accept="image/*" multiple required></label><p class="muted">OCR runs locally in your browser. Review extracted text before confirming.</p><div class="row"><button class="btn primary">'+icon('spark')+'Analyze screenshots</button>'+button('Enter manually',kind==='lobby'?'manual-lobby':'process')+'</div><div id="upload-status" class="muted"></div></form>'+
  (kind==='lobby'&&active().lobbies.length?'<div class="panel pad sectiongap"><h2>Confirmed lobby mappings</h2>'+active().lobbies.map(l=>'<div class="item"><b>'+esc(l.team)+'</b> · Slot '+esc(l.slot)+'<p class="muted">'+esc(l.players.join(' · '))+'</p></div>').join('')+'</div>':'');
 }
 function settingsView(){
@@ -237,11 +238,12 @@ function lobbyForm(lines=[]){
 async function analyze(form){
  const files=[...form.elements.images.files],kind=form.dataset.kind,status=document.querySelector('#upload-status');
  if(!files.length)return;
- const base='/api';
- 
- status.textContent='Analyzing '+files.length+' screenshot(s)…';form.querySelector('button').disabled=true;
+ status.textContent='Loading OCR…';form.querySelector('button').disabled=true;
  try{
-  const results=await Promise.all(files.map(async file=>{const fd=new FormData();fd.append('file',file);const res=await fetch(base==='/api'?'/api/ocr':base+'/api/ocr',{method:'POST',body:fd});if(!res.ok)throw Error('OCR unavailable ('+res.status+'). Configure OCR_WORKER_URL on the server');return {file:file.name,...await res.json()};}));
+  const results=await recognizeImages(files,(index,total,stage,progress)=>{
+   const percent=Number.isFinite(progress)?' · '+Math.round(progress*100)+'%':'';
+   status.textContent='Image '+Math.min(index+1,total)+' of '+total+' · '+stage+percent;
+  });
   const lines=results.flatMap(r=>r.lines||[]),t=active();
   const previews=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);})));
   dialog('Review extracted text','<p class="muted">Review OCR text before continuing. Each line can be corrected. For match results, use one "player name: kills" line per player.</p><div class="cards">'+results.map(r=>'<div class="item"><b>'+esc(r.file)+'</b><p class="muted">'+(r.lines||[]).length+' lines detected</p><img class="shot" src="'+previews[results.indexOf(r)]+'" alt="Uploaded screenshot"></div>').join('')+'</div><label class="field sectiongap">Extracted lines<textarea name="text" style="min-height:220px">'+esc(lines.map(l=>l.text).join('\n'))+'</textarea></label>','Continue review',fd=>{
@@ -276,7 +278,7 @@ async function analyze(form){
    }
    return false;
   },true);
- }catch(e){status.textContent=e.message+' Check the worker URL and availability.';}
+ }catch(e){status.textContent='OCR failed: '+(e.message||String(e))+'. Try refreshing or enter results manually.';}
  finally{form.querySelector('button').disabled=false;}
 }
 document.addEventListener('click',e=>{

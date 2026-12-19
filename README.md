@@ -19,7 +19,7 @@ Open http://localhost:3000. The landing page is at /welcome.html. The workspace 
 - Import team names one per line in **Teams**. CSV files use the team name as the first column and player names in the remaining columns.
 - Edit team rosters and logos from the team list.
 - Enter lobby mappings manually or review OCR suggestions.
-- Confirm results in **Match processing**. Placement, kills, bonuses and penalties are editable. Optional player statistics use one \`name: kills\` entry per line.
+- Confirm results in **Match processing**. Placement, kills, bonuses and penalties are editable. Optional player statistics use one `name: kills` entry per line.
 - Correct or delete a match from **Match history**. Standings are recalculated from confirmed results.
 - Adjust scoring and tie-break order in **Scoring rules**.
 - Export PNG, JPG or PDF graphics from **Point table studio** or **Export center**.
@@ -28,22 +28,13 @@ Open http://localhost:3000. The landing page is at /welcome.html. The workspace 
 
 Workspace records currently live in the browser's local storage. They do not sync across devices or accounts. Backups can be restored in the same application.
 
-## OCR worker
+## OCR
 
-The Python worker uses EasyOCR. Install and run it in a separate environment.
+Screenshot recognition runs in the browser using bundled Tesseract.js 7, its WebAssembly engine and the English recognition model. No OCR server, API key or environment variable is required. Images remain in the browser during recognition.
 
-~~~sh
-python -m venv .venv
-# Activate the environment using your shell's standard activation command.
-pip install -r worker/requirements.txt
-uvicorn worker.main:app --host 127.0.0.1 --port 8000
-~~~
+Choose screenshots in **Lobby analysis** or **Match processing**, then select **Analyze screenshots**. The first run downloads the bundled engine and model. Review and correct the extracted text before confirming results. Recognition accuracy depends on screenshot quality and layout.
 
-Copy .env.example to .env.local and set OCR_WORKER_URL to the worker's base URL. Restart Next.js after changing the value. The first OCR request downloads the English recognition model and can take longer than subsequent requests.
-
-The Next.js endpoint accepts a multipart image under the field \`file\` and forwards it to the worker's \`/api/ocr\` endpoint. The worker returns text lines with confidence and bounding boxes. The review screen allows correction before any result is saved. The match parser recognizes \`player: kills\` lines and placement lines following a recognized team heading. It suggests a team only when the roster match is sufficiently distinct. Other text requires manual review.
-
-The worker limits images to 12 MB. Hosting platforms may impose smaller request limits. OCR accuracy depends on image quality and layout.
+The vendored OCR assets and their licenses are in `public/ocr`. They are served with the application on Vercel.
 
 ## Build and tests
 
@@ -57,9 +48,9 @@ Tests cover normalization, duplicate detection, fuzzy matching, scoring, cumulat
 
 ## Deployment status
 
-The Next.js application can be built on Vercel using the Next.js framework preset and the \`pnpm build\` build command. Set \`OCR_WORKER_URL\` to the separately hosted worker's base URL in the Vercel environment. The included render.yaml describes the Python service for Render. The worker requires enough memory and startup time for PyTorch and EasyOCR.
+The Next.js application can be built on Vercel using the Next.js framework preset and the `pnpm build` build command. OCR assets are included in the repository and require no additional hosting.
 
-A GitHub repository and Vercel project have not been created or connected. GitHub integration can be configured in Vercel after the repository exists. Vercel can build production deployments from the production branch and previews from pull requests.
+Vercel can build production deployments from the production branch and previews from pull requests.
 
 ## Persistence and account support
 
@@ -67,8 +58,8 @@ The Supabase SQL file is a **data-model draft**. The current workspace does not 
 
 ## Project layout
 
-- \`app/\` — Next.js entry point and OCR endpoint
-- \`public/\` — dashboard, styles, scoring logic, sample workspace and brand assets
-- \`worker/\` — Python OCR service
-- \`supabase/\` — draft relational model
-- \`tests/\` — scoring and validation tests
+- `app/` — Next.js entry point
+- `public/` — dashboard, styles, scoring logic, sample workspace and brand assets
+- `public/ocr/` — bundled Tesseract.js engine and English model
+- `supabase/` — draft relational model
+- `tests/` — scoring and validation tests
