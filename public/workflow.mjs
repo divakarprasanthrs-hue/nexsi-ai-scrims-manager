@@ -74,7 +74,12 @@ export function resetResults(t) {
 
 export function restoreResults(t) {
   if(!t.scoreResetBackup)throw Error('No reset backup is available.');
-  t.matches=structuredClone(t.scoreResetBackup.matches);
-  delete t.scoreResetBackup;
+  const restored=structuredClone(t.scoreResetBackup.matches);
+  if(t.matches.length) {
+    t.scoreResetBackup={matches:structuredClone(t.matches),date:new Date().toISOString()};
+  } else {
+    delete t.scoreResetBackup;
+  }
+  t.matches=restored;
   t.workflowLocked=true;
 }

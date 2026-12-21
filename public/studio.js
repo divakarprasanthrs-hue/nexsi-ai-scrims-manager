@@ -309,13 +309,13 @@ document.addEventListener('click',e=>{
  case 'switch-to':state.active=id;setupNew=false;entryNumber=null;page='Dashboard';commit('Tournament switched.');break;
  case 'reset-scores':{
   if(!t.matches.length)break;
-  confirmAction('Reset tournament scores','Clear all '+t.matches.length+' saved matches for '+t.name+'? The roster and planned match count will stay. You can restore this reset from the dashboard.',()=>{
+  confirmAction('Reset tournament scores','Clear all '+t.matches.length+' saved matches for '+t.name+'? The roster and planned match count will stay. '+(t.scoreResetBackup?'This replaces the previous reset backup. ':'')+'You can restore this reset from the dashboard.',()=>{
    resetResults(t);for(const key of entryDrafts.keys())if(key.startsWith(t.id+':'))entryDrafts.delete(key);
   });break;
  }
  case 'restore-scores':{
   if(!t.scoreResetBackup)break;
-  confirmAction('Restore reset scores','Replace the current saved matches with the scores from the last reset?',()=>{
+  confirmAction('Restore reset scores','Restore the scores from the last reset? '+(t.matches.length?'Your current matches will become the restore backup, so you can switch back.':'The roster and match plan will stay unchanged.'),()=>{
    restoreResults(t);for(const key of entryDrafts.keys())if(key.startsWith(t.id+':'))entryDrafts.delete(key);
   });break;
  }

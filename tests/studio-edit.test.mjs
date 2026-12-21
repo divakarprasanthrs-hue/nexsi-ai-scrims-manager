@@ -31,3 +31,16 @@ test('new matches must follow the planned sequence',()=>{
  assert.throws(()=>saveMatchRows(t,2,[{teamId:'a',kills:1,totalPoints:1}]));
  assert.throws(()=>resetResults(t));
 });
+
+test('restoring a reset preserves newer matches in the backup',()=>{
+ const t=tournament();
+ saveMatchRows(t,1,[{teamId:'a',kills:5,totalPoints:17,win:1}]);
+ resetResults(t);
+ saveMatchRows(t,1,[{teamId:'b',kills:4,totalPoints:16,win:1}]);
+ restoreResults(t);
+ assert.equal(t.matches[0].rows[0].teamId,'a');
+ assert.equal(t.scoreResetBackup.matches[0].rows[0].teamId,'b');
+ restoreResults(t);
+ assert.equal(t.matches[0].rows[0].teamId,'b');
+ assert.equal(t.scoreResetBackup.matches[0].rows[0].teamId,'a');
+});
