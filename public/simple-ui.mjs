@@ -10,11 +10,11 @@ export function setupView(t,isNew=false){
  '<section class="panel pad"><h2>'+esc(t.name)+'</h2><p class="muted">'+t.teams.length+' teams · '+t.planned+' matches · '+t.rules.kill+' points per kill</p>'+rosterList(t.teams)+
  '<div class="dialogfoot">'+action('Enter match results','process',true)+'</div></section>';
  return '<div class="pagehead"><div><h1>Tournament setup</h1><p class="sub">Set the roster and match count before starting.</p></div></div>'+
- '<form id="setup-form" class="panel pad cards"><div class="formgrid">'+field('Tournament name','name',isNew?'':t.name,'text','required placeholder="NEXSI Daily Scrims"')+
+ '<form id="setup-form" class="panel pad cards"><div class="formgrid">'+field('Tournament name','name',isNew?'':t.name,'text','required placeholder="NEXIS Daily Scrims"')+
  field('Number of matches','planned',isNew?6:t.planned,'number','min="1" max="1000" required')+
  field('Points per kill','kill',isNew?1:t.rules.kill,'number','min="0" step="0.1" required')+
  field('Tournament date','date',isNew?new Date().toISOString().slice(0,10):(t.date||new Date().toISOString().slice(0,10)),'date','required')+'</div>'+
- '<label class="field">Shortlisted teams, in slot order<textarea name="teams" id="setup-teams" rows="14" required placeholder="NEXSI ESPORTS&#10;TAMIL KINGS&#10;DARK KNIGHTS">'+esc(roster)+'</textarea></label>'+
+ '<label class="field">Shortlisted teams, in slot order<textarea name="teams" id="setup-teams" rows="14" required placeholder="NEXIS ESPORTS&#10;TAMIL KINGS&#10;DARK KNIGHTS">'+esc(roster)+'</textarea></label>'+
  '<div class="row between"><span class="muted" id="team-count"></span><span class="muted">One team per line. Numbered lists also work.</span></div>'+
  '<div id="roster-preview"></div><p class="danger" id="setup-error" role="alert"></p>'+
  '<div class="row"><button class="btn" name="intent" value="draft">Save draft</button><button class="btn primary" name="intent" value="start">Start tournament</button></div></form>';
@@ -42,7 +42,7 @@ export function commandDashboard(t,table){
  const next=nextMatch(t),started=locked(t),count=t.matches.length, ranks=standings(t.teams,t.matches,t.rules);
  const percent=Math.min(100,Math.round(count/Math.max(1,t.planned)*100));
  return '<div class="pagehead"><div><h1>Dashboard</h1><p class="sub">Tournament control center</p></div><div class="row">'+action('Switch tournament','switch')+action('New tournament','new-tournament',true)+'</div></div>'+
- '<section class="hero"><img class="hero-logo" src="/nexsi-logo.png" alt="NEXSI emblem"><div class="hero-text"><div class="eyebrow"><span class="dot"></span> Tournament workspace</div><h2>'+esc(t.name)+'</h2><p>'+t.teams.length+' teams · '+t.planned+' planned matches</p>'+
+ '<section class="hero"><img class="hero-logo" src="/nexis-logo.png" alt="NEXIS emblem"><div class="hero-text"><div class="eyebrow"><span class="dot"></span> Tournament workspace</div><h2>'+esc(t.name)+'</h2><p>'+t.teams.length+' teams · '+t.planned+' planned matches</p>'+
  action(started?(next?'Enter match '+next:'View final standings'):'Set up tournament',started?(next?'process':'standings'):'setup',true)+'</div></section>'+
  '<div class="metrics"><div class="metric"><div class="label">Teams</div><strong>'+t.teams.length+'</strong><small>Shortlisted in order</small></div><div class="metric"><div class="label">Matches saved</div><strong>'+count+' / '+t.planned+'</strong><small>'+percent+'% complete</small></div><div class="metric"><div class="label">Next match</div><strong>'+(started?(next||'Done'):'—')+'</strong><small>Sequential entry</small></div><div class="metric"><div class="label">Leader</div><strong title="'+esc(ranks[0]?.name||'—')+'">'+esc(count?ranks[0]?.name||'—':'—')+'</strong><small>Overall standings</small></div></div>'+
  '<section class="panel"><div class="panelhead"><div><h2>Match progress</h2><p>Roster and match count are fixed once started.</p></div><span class="badge">'+(started?(next?'In progress':'Complete'):'Setup')+'</span></div><div class="pad"><div class="progress-track"><i style="width:'+percent+'%"></i></div><div class="row sectiongap">'+action(started?'View setup':'Edit setup','setup')+action('Overall standings','standings')+action('Point table studio','studio')+

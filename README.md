@@ -1,4 +1,4 @@
-# NEXSI ESPORTS — Scrims Manager
+# NEXIS ESPORTS — Scrims Manager
 
 ## Tournament workflow
 
@@ -20,7 +20,7 @@ Example for three teams
 8, 2
 ~~~
 
-Named lines also work, for example \`NEXSI ESPORTS | 17 | 5 | 1\`. Names must follow the shortlist order. The entered total is authoritative. For pasted scores, the P.P column represents the remaining points after kill points, including any adjustments.
+Named lines also work, for example \`NEXIS ESPORTS | 17 | 5 | 1\`. Names must follow the shortlist order. The entered total is authoritative. For pasted scores, the P.P column represents the remaining points after kill points, including any adjustments.
 
 Workspace data is stored in the current browser. Use **Settings → Download backup** to save a copy. Data does not sync across devices or accounts.
 

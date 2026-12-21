@@ -24,9 +24,11 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nav=[['Tournament',[['Dashboard','grid'],['Tournaments','trophy'],['Tournament setup','sliders'],['Match entry','spark']]],['Results',[['Overall standings','chart'],['Match history','clock'],['Point table studio','layers']]],['System',[['Settings','settings']]]];
 let state;
 try{state=JSON.parse(localStorage.getItem('nexsi-v1'));}catch{}
-if(!state||!Array.isArray(state.tournaments)||!state.tournaments.length)state={tournaments:[{id:'workspace',name:'NEXSI Scrims Workspace',date:'',category:'Free Fire · Battle Royale',capacity:12,planned:6,status:'Upcoming',rules:defaultRules(),teams:[],matches:[],lobbies:[],uploads:[]}],active:'workspace',social:{discord:'',instagram:'https://www.instagram.com/nexisesp.in/',handle:'@nexisesp.in'},worker:''};
+if(!state||!Array.isArray(state.tournaments)||!state.tournaments.length)state={tournaments:[{id:'workspace',name:'NEXIS Scrims Workspace',date:'',category:'Free Fire · Battle Royale',capacity:12,planned:6,status:'Upcoming',rules:defaultRules(),teams:[],matches:[],lobbies:[],uploads:[]}],active:'workspace',social:{discord:'',instagram:'https://www.instagram.com/nexisesp.in/',handle:'@nexisesp.in'},worker:''};
 let page='Dashboard', exportMode='overall', exportMatch='', dimensions='1080x1080', customW=1080, customH=1080, review=null, lobbyReview=null;
 for(const t of state.tournaments){
+ if(t.id==='workspace'&&t.name==='NEXSI Scrims Workspace')t.name='NEXIS Scrims Workspace';
+ if(t.demo&&t.name==='NEXSI Winter Scrims')t.name='NEXIS Winter Scrims';
  if(t.matches.length)t.planned=Math.max(Number(t.planned)||1,...t.matches.map(m=>Number(m.number)||1));
 }
 let setupNew=false, entryNumber=null, studioEditMatch='';const entryDrafts=new Map();
@@ -47,7 +49,7 @@ function dashboard(){
  const metrics=[['Registered teams',t.teams.length,'Team roster','users'],['Matches completed',t.matches.length,'of '+t.planned+' planned','layers'],['Leading team',t.matches.length&&ranks[0]?ranks[0].name:'—','Overall standings','trophy'],['Total kills',kills,'Across confirmed matches','target']];
  const actions=[['Create tournament','new-tournament','trophy'],['Add teams','add-teams','users'],['Upload lobby','lobby','image'],['Process match','process','spark'],['Export point table','studio','download']];
  return head('Dashboard','Your tournament workspace at a glance.',button('Switch tournament','switch','','layers'))+
- '<section class="hero"><img class="hero-logo" src="/nexsi-logo.png" alt="NEXSI emblem"><div class="hero-text"><div class="eyebrow"><span class="dot"></span> Active tournament</div><h2>'+esc(t.name)+'</h2><p>'+esc(t.category)+' · '+esc(t.date||'Date not set')+'</p><span class="badge">'+esc(t.status)+'</span></div></section>'+
+ '<section class="hero"><img class="hero-logo" src="/nexis-logo.png" alt="NEXIS emblem"><div class="hero-text"><div class="eyebrow"><span class="dot"></span> Active tournament</div><h2>'+esc(t.name)+'</h2><p>'+esc(t.category)+' · '+esc(t.date||'Date not set')+'</p><span class="badge">'+esc(t.status)+'</span></div></section>'+
  '<div class="metrics">'+metrics.map(([l,v,s,i])=>'<div class="metric"><div class="metric-top">'+icon(i)+'</div><div class="label">'+esc(l)+'</div><strong title="'+esc(v)+'">'+esc(v)+'</strong><small>'+esc(s)+'</small></div>').join('')+'</div>'+
  '<div class="grid"><section class="panel"><div class="panelhead"><div><h2>Overall standings</h2><p>Leaderboard · '+t.matches.length+' confirmed matches</p></div><button class="linkbtn" data-action="standings">View all →</button></div>'+table(ranks,8)+'</section>'+
  '<section class="panel"><div class="panelhead"><div><h2>Quick actions</h2><p>Tournament tools</p></div></div><div class="actions">'+actions.map(([l,a,i])=>'<button class="action" data-action="'+a+'"><span class="action-icon">'+icon(i)+'</span><span>'+l+'</span><small>›</small></button>').join('')+'</div></section></div>'+
@@ -60,7 +62,7 @@ function historyList(matches,compact=false){
 }
 function render(){
  const t=active();
- document.querySelector('#app').innerHTML='<div class="shell"><aside class="sidebar"><div class="brand"><a href="/welcome.html" title="NEXSI home"><img src="/nexsi-logo.png" alt="NEXSI home"></a><div><strong>NEXSI</strong><small>ESPORTS</small></div></div><nav class="nav">'+nav.map(([g,items])=>'<div class="group">'+g+'</div>'+items.map(([n,i])=>'<button class="'+(page===n?'active':'')+'" data-nav="'+esc(n)+'">'+icon(i)+esc(n)+'</button>').join('')).join('')+'</nav><div class="sidefoot">NEXSI ESPORTS<a href="'+esc(state.social.instagram)+'" target="_blank" rel="noopener">◎ '+esc(state.social.handle)+'</a><a href="'+esc(state.social.discord||'#')+'" target="_blank" rel="noopener">Discord · NEXSI ESPORTS</a></div></aside>'+
+ document.querySelector('#app').innerHTML='<div class="shell"><aside class="sidebar"><div class="brand"><a href="/welcome.html" title="NEXIS home"><img src="/nexis-logo.png" alt="NEXIS home"></a><div><strong>NEXIS</strong><small>ESPORTS</small></div></div><nav class="nav">'+nav.map(([g,items])=>'<div class="group">'+g+'</div>'+items.map(([n,i])=>'<button class="'+(page===n?'active':'')+'" data-nav="'+esc(n)+'">'+icon(i)+esc(n)+'</button>').join('')).join('')+'</nav><div class="sidefoot">NEXIS ESPORTS<a href="'+esc(state.social.instagram)+'" target="_blank" rel="noopener">◎ '+esc(state.social.handle)+'</a><a href="'+esc(state.social.discord||'#')+'" target="_blank" rel="noopener">Discord · NEXIS ESPORTS</a></div></aside>'+
  '<main class="main"><header class="topbar"><div class="row"><button class="btn mobilemenu" data-action="menu" aria-label="Open navigation">'+icon('menu')+'</button><div class="crumb">Workspace <b>/ '+esc(page)+'</b></div></div><div class="topright"><span class="date">'+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+'</span><span class="avatar">N</span></div></header><div class="content">'+view(t)+'</div></main></div>';
 }
 function view(t){
@@ -98,8 +100,8 @@ function settingsView(){
 }
 function studioView(){
  const t=active();
- return head(page,'Design and export share-ready NEXSI standings.')+
- '<div class="grid"><div class="panel pad"><div class="row between"><div><h2 style="margin:0">Live preview</h2><p class="muted">Rendered from confirmed scores</p></div><span class="badge">NEXSI Studio</span></div><div class="preview"><canvas id="poster" style="width:100%;height:auto;display:block"></canvas></div></div>'+
+ return head(page,'Design and export share-ready NEXIS standings.')+
+ '<div class="grid"><div class="panel pad"><div class="row between"><div><h2 style="margin:0">Live preview</h2><p class="muted">Rendered from confirmed scores</p></div><span class="badge">NEXIS Studio</span></div><div class="preview"><canvas id="poster" style="width:100%;height:auto;display:block"></canvas></div></div>'+
  '<div class="panel pad"><h2>Export settings</h2><div class="cards"><label class="field">Standings<select id="mode" class="control"><option value="overall">Overall standings</option><option value="match">Match standings</option><option value="final">Final standings</option></select></label>'+
  '<label class="field">Match<select id="export-match" class="control"><option value="">Latest match</option>'+t.matches.slice().sort((a,b)=>b.number-a.number).map(m=>'<option value="'+esc(m.id)+'">Match '+m.number+'</option>').join('')+'</select></label>'+
  '<label class="field">Dimensions<select id="dimensions" class="control"><option>1080x1080</option><option>1080x1350</option><option>1920x1080</option><option value="custom">Custom</option></select></label>'+
@@ -107,7 +109,7 @@ function studioView(){
  '<label class="field">Format<select id="format" class="control"><option>PNG</option><option>JPG</option><option>PDF</option></select></label>' +button('Download graphic','download-poster','primary','download')+'</div></div></div>'+studioScoreEditor(t,studioEditMatch);
 }
 const terrainImage=new Image();terrainImage.src='/terrain.svg';terrainImage.onload=()=>{if(document.querySelector('#poster'))drawPoster();};
-const logoImage=new Image();logoImage.src='/nexsi-logo.png';logoImage.onload=()=>{if(document.querySelector('#poster'))drawPoster();};
+const logoImage=new Image();logoImage.src='/nexis-logo.png';logoImage.onload=()=>{if(document.querySelector('#poster'))drawPoster();};
 function posterRows(){
  const t=active();
  if(exportMode==='match'){const m=t.matches.find(x=>x.id===exportMatch)||t.matches.slice().sort((a,b)=>b.number-a.number)[0];return m?standings(t.teams.filter(x=>m.rows.some(r=>r.teamId===x.id)),[m],t.rules):[];}
@@ -125,7 +127,7 @@ function drawPoster(){
  for(let n=0;n<14;n++){ctx.beginPath();ctx.moveTo(500+n*42,0);ctx.lineTo(750+n*42,H);ctx.stroke();}ctx.restore();
  ctx.strokeStyle='#c69a58';ctx.lineWidth=5;ctx.strokeRect(12,12,1056,H-24);
  if(logoImage.complete&&logoImage.naturalWidth){ctx.save();ctx.globalCompositeOperation='screen';ctx.drawImage(logoImage,35,28,140,140);ctx.restore();}
- ctx.fillStyle='#f3d398';ctx.font='bold 34px Arial';ctx.fillText('NEXSI ESPORTS',190,75);
+ ctx.fillStyle='#f3d398';ctx.font='bold 34px Arial';ctx.fillText('NEXIS ESPORTS',190,75);
  ctx.fillStyle='#fff0cf';ctx.font='bold 32px Arial';ctx.fillText(exportMode==='match'?'MATCH STANDINGS':exportMode==='final'?'FINAL STANDINGS':'OVERALL STANDINGS',190,119);
  ctx.font='20px Arial';ctx.fillStyle='#d8b981';ctx.fillText(t.name+'  |  '+(t.date||''),190,151,840);
  const top=185,bottom=H-85, rowH=Math.min(65,(bottom-top-42)/Math.max(1,rows.length));
@@ -141,7 +143,7 @@ function drawPoster(){
  ctx.fillStyle='#f1cf92';ctx.strokeStyle='#f1cf92';ctx.font='bold 22px Arial';ctx.textAlign='left';
  ctx.save();ctx.translate(215,H-57);ctx.fill(new Path2D('M4 4 Q12 0 18 4 L23 20 Q18 24 14 20 L16 17 Q11 19 7 17 L9 20 Q4 24 0 20 Z'));
  ctx.fillStyle='#211710';ctx.beginPath();ctx.arc(7,12,2,0,Math.PI*2);ctx.arc(16,12,2,0,Math.PI*2);ctx.fill();ctx.restore();
- ctx.fillText('NEXSI ESPORTS',250,H-38);
+ ctx.fillText('NEXIS ESPORTS',250,H-38);
  ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(520,H-58,22,22,6);ctx.stroke();ctx.beginPath();ctx.arc(531,H-47,5,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(537,H-53,1.5,0,Math.PI*2);ctx.fill();
  ctx.fillText(state.social.handle,555,H-38,460);
 }
@@ -160,7 +162,7 @@ async function exportPoster(){
  drawPoster();const c=document.querySelector('#poster'),f=document.querySelector('#format').value;
  if((posterRows().length&&((c.height/(c.width/1080)-312)/posterRows().length)<18)){toast('Choose a taller size to fit all teams.');return;}
  const blob=await new Promise(r=>c.toBlob(r,f==='PNG'?'image/png':'image/jpeg',.95));if(!blob){toast('Export failed.');return;}
- download(f==='PDF'?pdfFromJpeg(new Uint8Array(await blob.arrayBuffer()),c.width,c.height):blob,'nexsi-standings.'+f.toLowerCase());toast('Graphic exported.');
+ download(f==='PDF'?pdfFromJpeg(new Uint8Array(await blob.arrayBuffer()),c.width,c.height):blob,'nexis-standings.'+f.toLowerCase());toast('Graphic exported.');
 }
 const modal=document.querySelector('#modal');
 function dialog(title,body,submit,handler,wide=false){
@@ -182,7 +184,7 @@ function tournamentForm(id){
 }
 function addTeams(){
  const t=active();
- dialog('Import teams','<div class="cards"><label class="field">Team names, one per line<textarea name="names" required placeholder="NEXSI ESPORTS&#10;TAMIL KINGS"></textarea></label><label class="field">CSV file (team name in first column, players in remaining columns)<input type="file" name="csv" accept=".csv,text/csv"></label><p class="muted">Duplicates are skipped. '+t.teams.length+' of '+t.capacity+' team slots are filled.</p></div>','Import teams',async fd=>{
+ dialog('Import teams','<div class="cards"><label class="field">Team names, one per line<textarea name="names" required placeholder="NEXIS ESPORTS&#10;TAMIL KINGS"></textarea></label><label class="field">CSV file (team name in first column, players in remaining columns)<input type="file" name="csv" accept=".csv,text/csv"></label><p class="muted">Duplicates are skipped. '+t.teams.length+' of '+t.capacity+' team slots are filled.</p></div>','Import teams',async fd=>{
  let txt=fd.get('names');const file=fd.get('csv');let csv=[];
  if(file?.size){csv=(await file.text()).split(/\r?\n/).filter(Boolean).map(parseCSV);if(csv[0]&&/^(team|team name|name)$/i.test(csv[0][0]))csv.shift();}
  const parsed=parseTeams([txt,...csv.map(r=>r[0])].join('\n'),t.teams.map(x=>x.name));
@@ -331,7 +333,7 @@ document.addEventListener('click',e=>{
  case 'history':go('Match history');break;
  case 'studio':go('Point table studio');break;
  case 'download-poster':exportPoster().catch(()=>toast('Could not export graphic.'));break;
- case 'backup':download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),'nexsi-workspace.json');break;
+ case 'backup':download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),'nexis-workspace.json');break;
  }
 });
 
@@ -424,7 +426,7 @@ document.addEventListener('change',async e=>{
  if(el.id==='dimensions'){dimensions=el.value;drawPoster();}
  if(el.id==='cw'||el.id==='ch'){customW=Math.max(600,Math.min(5000,Number(document.querySelector('#cw').value)||1080));customH=Math.max(600,Math.min(5000,Number(document.querySelector('#ch').value)||1080));if(dimensions==='custom')drawPoster();}
  if(el.id==='restore'&&el.files[0]){
-  try{const data=JSON.parse(await el.files[0].text());if(!Array.isArray(data.tournaments)||!data.tournaments.length||!data.social||data.tournaments.some(t=>!Array.isArray(t.teams)||!Array.isArray(t.matches)||!t.rules||!Array.isArray(t.lobbies)))throw Error();confirmAction('Restore workspace','Replace the current local workspace with this backup?',()=>{state=data;page='Dashboard';});}catch{toast('This file is not a valid NEXSI backup.');}
+  try{const data=JSON.parse(await el.files[0].text());if(!Array.isArray(data.tournaments)||!data.tournaments.length||!data.social||data.tournaments.some(t=>!Array.isArray(t.teams)||!Array.isArray(t.matches)||!t.rules||!Array.isArray(t.lobbies)))throw Error();confirmAction('Restore workspace','Replace the current local workspace with this backup?',()=>{state=data;page='Dashboard';});}catch{toast('This file is not a valid NEXIS backup.');}
  }
 });
 const originalRender=render;

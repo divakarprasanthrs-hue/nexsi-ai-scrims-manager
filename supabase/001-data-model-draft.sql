@@ -1,4 +1,4 @@
--- Relational data model for the NEXSI workspace.
+-- Relational data model for the NEXIS workspace.
 -- This draft is not connected to the browser workspace.
 create table profiles (
   id uuid primary key,

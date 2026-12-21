@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {defaultRules,normalize,parseTeams,similarity,score,standings,validateRows} from '../public/core.mjs';
 import {demo} from '../public/demo.mjs';
 test('normalizes team names and removes duplicates',()=>{
- assert.equal(normalize(' NEXSI  ESPORTS '),'nexsiesports');
+ assert.equal(normalize(' NEXIS  ESPORTS '),'nexisesports');
  assert.deepEqual(parseTeams(' Alpha \nALPHA\n Beta ',['beta']),{names:['Alpha'],duplicates:['ALPHA','Beta']});
 });
 test('fuzzy matching handles OCR differences',()=>{
- assert.equal(similarity('NEXSI','nexsi'),1);
- assert.ok(similarity('NEXS1','NEXSI')>=0.8);
+ assert.equal(similarity('NEXIS','nexis'),1);
+ assert.ok(similarity('NEX1S','NEXIS')>=0.8);
 });
 test('scores kills, placement, bonuses and penalties',()=>{
  assert.deepEqual(score({kills:10,place:2,bonus:3,penalty:1},defaultRules()),{kp:10,pp:9,tp:21,wins:0,adjustment:2});
