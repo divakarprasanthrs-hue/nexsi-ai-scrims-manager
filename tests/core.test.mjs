@@ -26,3 +26,11 @@ test('rejects duplicate teams and placements',()=>{
  assert.ok(validateRows([{teamId:'a',place:1,kills:2},{teamId:'b',place:1,kills:1}],teams,rules));
  assert.equal(validateRows([{teamId:'a',place:1,kills:2}],teams,rules),'');
 });
+
+test('tied teams retain shortlist order while higher scores rank first',()=>{
+ const teams=[{id:'z',name:'Zulu'},{id:'b',name:'Bravo'},{id:'a',name:'Alpha'}];
+ assert.deepEqual(standings(teams,[],defaultRules()).map(t=>t.id),['z','b','a']);
+ const matches=[{rows:[{teamId:'z',kills:2,totalPoints:8},{teamId:'b',kills:2,totalPoints:8},{teamId:'a',kills:3,totalPoints:10}]}];
+ assert.deepEqual(standings(teams,matches,defaultRules()).map(t=>t.id),['a','z','b']);
+ assert.deepEqual(teams.map(t=>t.id),['z','b','a']);
+});

@@ -34,7 +34,8 @@ export function standings(teams,matches,rules){
     for(const key of rules.tie||['kp','wins','best']){
       if(a[key]!==b[key])return key==='best'?a[key]-b[key]:b[key]-a[key];
     }
-    return a.name.localeCompare(b.name);
+    // Stable sorting keeps the original shortlist order when scores are tied.
+    return 0;
   });
 }
 export function validateRows(rows,teams,rules){

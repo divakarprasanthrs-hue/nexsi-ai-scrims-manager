@@ -15,7 +15,7 @@ export function setupView(t,isNew=false){
  field('Points per kill','kill',isNew?1:t.rules.kill,'number','min="0" step="0.1" required')+
  field('Tournament date','date',isNew?new Date().toISOString().slice(0,10):(t.date||new Date().toISOString().slice(0,10)),'date','required')+'</div>'+
  '<label class="field">Shortlisted teams, in slot order<textarea name="teams" id="setup-teams" rows="14" required placeholder="NEXIS ESPORTS&#10;TAMIL KINGS&#10;DARK KNIGHTS">'+esc(roster)+'</textarea></label>'+
- '<div class="row between"><span class="muted" id="team-count"></span><span class="muted">One team per line. Numbered lists also work.</span></div>'+
+ '<div class="row between"><span class="muted" id="team-count"></span><span class="muted">One team per line. Slots follow your exact input order. Numbered lists also work.</span></div>'+
  '<div id="roster-preview"></div><p class="danger" id="setup-error" role="alert"></p>'+
  '<div class="row"><button class="btn" name="intent" value="draft">Save draft</button><button class="btn primary" name="intent" value="start">Start tournament</button></div></form>';
 }
