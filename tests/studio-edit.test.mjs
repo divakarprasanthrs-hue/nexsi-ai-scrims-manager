@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {defaultRules,standings} from '../public/core.mjs';
-import {saveMatchRows,resetResults,restoreResults} from '../public/workflow.mjs';
+import {saveMatchRows,resetResults,restoreResults,resetTournament,restoreTournament} from '../public/workflow.mjs';
 import {studioScoreEditor,commandDashboard} from '../public/simple-ui.mjs';
 const teams=[{id:'a',name:'Alpha'},{id:'b',name:'Beta'}];
 function tournament(){return {id:'t',name:'Test',teams,planned:2,rules:defaultRules(),matches:[],workflowLocked:true};}
@@ -43,4 +43,23 @@ test('restoring a reset preserves newer matches in the backup',()=>{
  restoreResults(t);
  assert.equal(t.matches[0].rows[0].teamId,'b');
  assert.equal(t.scoreResetBackup.matches[0].rows[0].teamId,'a');
+});
+
+test('full tournament reset clears points and roster and restores both',()=>{
+ const t=tournament();
+ saveMatchRows(t,1,[{teamId:'a',kills:5,totalPoints:17,win:1}]);
+ t.lobbies=[{teamId:'a'}];
+ resetTournament(t);
+ assert.deepEqual(t.teams,[]);assert.deepEqual(t.matches,[]);assert.deepEqual(t.lobbies,[]);
+ assert.equal(t.workflowLocked,false);assert.equal(t.planned,2);
+ restoreTournament(t);
+ assert.equal(t.teams.length,2);assert.equal(t.matches[0].rows[0].totalPoints,17);
+ restoreTournament(t);
+ assert.equal(t.matches.length,0);
+});
+
+test('dashboard exposes manual points and full tournament reset',()=>{
+ const html=commandDashboard(tournament(),()=>'');
+ assert.match(html,/data-action="manual-points"/);
+ assert.match(html,/data-action="reset-active-tournament"/);
 });

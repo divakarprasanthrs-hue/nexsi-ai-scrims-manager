@@ -83,3 +83,21 @@ export function restoreResults(t) {
   t.matches=restored;
   t.workflowLocked=true;
 }
+
+export function resetTournament(t) {
+  const snapshot=structuredClone(t);
+  delete snapshot.tournamentResetBackup;
+  const backup={tournament:snapshot,date:new Date().toISOString()};
+  t.teams=[];t.matches=[];t.lobbies=[];t.uploads=[];
+  t.workflowLocked=false;t.status='Upcoming';
+  delete t.scoreResetBackup;
+  t.tournamentResetBackup=backup;
+}
+
+export function restoreTournament(t) {
+  if(!t.tournamentResetBackup)throw Error('No tournament reset backup is available.');
+  const restored=structuredClone(t.tournamentResetBackup.tournament);
+  const current=structuredClone(t);delete current.tournamentResetBackup;
+  for(const key of Object.keys(t))delete t[key];
+  Object.assign(t,restored,{tournamentResetBackup:{tournament:current,date:new Date().toISOString()}});
+}

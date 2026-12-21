@@ -46,7 +46,10 @@ export function commandDashboard(t,table){
  action(started?(next?'Enter match '+next:'View final standings'):'Set up tournament',started?(next?'process':'standings'):'setup',true)+'</div></section>'+
  '<div class="metrics"><div class="metric"><div class="label">Teams</div><strong>'+t.teams.length+'</strong><small>Shortlisted in order</small></div><div class="metric"><div class="label">Matches saved</div><strong>'+count+' / '+t.planned+'</strong><small>'+percent+'% complete</small></div><div class="metric"><div class="label">Next match</div><strong>'+(started?(next||'Done'):'—')+'</strong><small>Sequential entry</small></div><div class="metric"><div class="label">Leader</div><strong title="'+esc(ranks[0]?.name||'—')+'">'+esc(count?ranks[0]?.name||'—':'—')+'</strong><small>Overall standings</small></div></div>'+
  '<section class="panel"><div class="panelhead"><div><h2>Match progress</h2><p>Roster and match count are fixed once started.</p></div><span class="badge">'+(started?(next?'In progress':'Complete'):'Setup')+'</span></div><div class="pad"><div class="progress-track"><i style="width:'+percent+'%"></i></div><div class="row sectiongap">'+action(started?'View setup':'Edit setup','setup')+action('Overall standings','standings')+action('Point table studio','studio')+
+ action('Manual points','manual-points',true)+
  (count?'<button class="btn danger" data-action="reset-scores">Reset scores</button>':'')+
+ '<button class="btn danger" data-action="reset-active-tournament">Reset tournament</button>'+
+ (t.tournamentResetBackup?'<button class="btn" data-action="restore-tournament">Restore tournament</button>':'')+
  (t.scoreResetBackup?'<button class="btn" data-action="restore-scores">Restore reset scores</button>':'')+'</div></div></section>'+
  '<section class="panel sectiongap"><div class="panelhead"><div><h2>Overall standings</h2><p>Updates after every confirmed match</p></div></div>'+(count?table(ranks):'<div class="empty">Standings will appear after the first match.</div>')+'</section>';
 }

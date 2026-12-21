@@ -1,4 +1,4 @@
-import {orderedNames,parseMatchPaste,matchTemplate,nextMatch,saveMatchRows,resetResults,restoreResults} from './workflow.mjs';
+import {orderedNames,parseMatchPaste,matchTemplate,nextMatch,saveMatchRows,resetResults,restoreResults,resetTournament,restoreTournament} from './workflow.mjs';
 import {setupView,entryView,previewRows,commandDashboard,locked,rosterList,studioScoreEditor} from './simple-ui.mjs';
 import {recognizeImages} from './ocr-client.mjs';
 import {defaultRules,normalize,parseTeams,similarity,score,standings,validateRows} from './core.mjs';
@@ -21,7 +21,7 @@ const paths={
 };
 const icon=n=>'<span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[n]||paths.grid)+'</svg></span>';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nav=[['Tournament',[['Dashboard','grid'],['Tournaments','trophy'],['Tournament setup','sliders'],['Match entry','spark']]],['Results',[['Overall standings','chart'],['Match history','clock'],['Point table studio','layers']]],['System',[['Settings','settings']]]];
+const nav=[['Tournament',[['Dashboard','grid'],['Tournaments','trophy'],['Tournament setup','sliders'],['Match entry','spark']]],['Results',[['Manual points','sliders'],['Overall standings','chart'],['Match history','clock'],['Point table studio','layers']]],['System',[['Settings','settings']]]];
 let state;
 try{state=JSON.parse(localStorage.getItem('nexsi-v1'));}catch{}
 if(!state||!Array.isArray(state.tournaments)||!state.tournaments.length)state={tournaments:[{id:'workspace',name:'NEXIS Scrims Workspace',date:'',category:'Free Fire · Battle Royale',capacity:12,planned:6,status:'Upcoming',rules:defaultRules(),teams:[],matches:[],lobbies:[],uploads:[]}],active:'workspace',social:{discord:'',instagram:'https://www.instagram.com/nexisesp.in/',handle:'@nexisesp.in'},worker:''};
@@ -79,6 +79,7 @@ function view(t){
  case 'Lobby analysis':return uploadView('lobby');
  case 'Match processing':return uploadView('match');
  case 'Point table studio':case 'Export center':return studioView();
+ case 'Manual points':return head(page,'Change saved points, kills and wins for a match. Standings and the studio update when you save.',button('Open point table studio','studio','','layers'))+studioScoreEditor(t,studioEditMatch)+(t.matches.length?'':'<div class="panel pad sectiongap">'+button('Enter match results','process','primary','spark')+'</div>');
  case 'Settings':return settingsView();
  default:return dashboard();
  }
@@ -100,7 +101,7 @@ function settingsView(){
 }
 function studioView(){
  const t=active();
- return head(page,'Design and export share-ready NEXIS standings.')+
+ return head(page,'Design and export share-ready NEXIS standings.',button('Manual points','manual-points','primary','sliders'))+
  '<div class="grid"><div class="panel pad"><div class="row between"><div><h2 style="margin:0">Live preview</h2><p class="muted">Rendered from confirmed scores</p></div><span class="badge">NEXIS Studio</span></div><div class="preview"><canvas id="poster" style="width:100%;height:auto;display:block"></canvas></div></div>'+
  '<div class="panel pad"><h2>Export settings</h2><div class="cards"><label class="field">Standings<select id="mode" class="control"><option value="overall">Overall standings</option><option value="match">Match standings</option><option value="final">Final standings</option></select></label>'+
  '<label class="field">Match<select id="export-match" class="control"><option value="">Latest match</option>'+t.matches.slice().sort((a,b)=>b.number-a.number).map(m=>'<option value="'+esc(m.id)+'">Match '+m.number+'</option>').join('')+'</select></label>'+
@@ -307,6 +308,22 @@ document.addEventListener('click',e=>{
  case 'edit-tournament':tournamentForm(id);break;
  case 'switch':go('Tournaments');break;
  case 'switch-to':state.active=id;setupNew=false;entryNumber=null;page='Dashboard';commit('Tournament switched.');break;
+ case 'manual-points':go('Manual points');break;
+ case 'reset-active-tournament':{
+  confirmAction('Reset tournament','Reset '+t.name+'? This clears its teams, matches, points and lobby data, and unlocks setup. The name, planned match count and scoring rules stay. You can restore the previous tournament from the dashboard.',()=>{
+   resetTournament(t);studioEditMatch='';entryNumber=null;exportMatch='';
+   for(const key of entryDrafts.keys())if(key.startsWith(t.id+':'))entryDrafts.delete(key);
+   page='Dashboard';
+  });break;
+ }
+ case 'restore-tournament':{
+  if(!t.tournamentResetBackup)break;
+  confirmAction('Restore tournament','Restore the previous tournament? The current tournament state will be kept as the next restore backup.',()=>{
+   restoreTournament(t);studioEditMatch='';entryNumber=null;exportMatch='';
+   for(const key of entryDrafts.keys())if(key.startsWith(t.id+':'))entryDrafts.delete(key);
+   page='Dashboard';
+  });break;
+ }
  case 'reset-scores':{
   if(!t.matches.length)break;
   confirmAction('Reset tournament scores','Clear all '+t.matches.length+' saved matches for '+t.name+'? The roster and planned match count will stay. '+(t.scoreResetBackup?'This replaces the previous reset backup. ':'')+'You can restore this reset from the dashboard.',()=>{
