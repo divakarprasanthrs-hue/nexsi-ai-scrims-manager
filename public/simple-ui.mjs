@@ -45,6 +45,25 @@ export function commandDashboard(t,table){
  '<section class="hero"><img class="hero-logo" src="/nexsi-logo.png" alt="NEXSI emblem"><div class="hero-text"><div class="eyebrow"><span class="dot"></span> Tournament workspace</div><h2>'+esc(t.name)+'</h2><p>'+t.teams.length+' teams · '+t.planned+' planned matches</p>'+
  action(started?(next?'Enter match '+next:'View final standings'):'Set up tournament',started?(next?'process':'standings'):'setup',true)+'</div></section>'+
  '<div class="metrics"><div class="metric"><div class="label">Teams</div><strong>'+t.teams.length+'</strong><small>Shortlisted in order</small></div><div class="metric"><div class="label">Matches saved</div><strong>'+count+' / '+t.planned+'</strong><small>'+percent+'% complete</small></div><div class="metric"><div class="label">Next match</div><strong>'+(started?(next||'Done'):'—')+'</strong><small>Sequential entry</small></div><div class="metric"><div class="label">Leader</div><strong title="'+esc(ranks[0]?.name||'—')+'">'+esc(count?ranks[0]?.name||'—':'—')+'</strong><small>Overall standings</small></div></div>'+
- '<section class="panel"><div class="panelhead"><div><h2>Match progress</h2><p>Roster and match count are fixed once started.</p></div><span class="badge">'+(started?(next?'In progress':'Complete'):'Setup')+'</span></div><div class="pad"><div class="progress-track"><i style="width:'+percent+'%"></i></div><div class="row sectiongap">'+action(started?'View setup':'Edit setup','setup')+action('Overall standings','standings')+action('Point table studio','studio')+'</div></div></section>'+
+ '<section class="panel"><div class="panelhead"><div><h2>Match progress</h2><p>Roster and match count are fixed once started.</p></div><span class="badge">'+(started?(next?'In progress':'Complete'):'Setup')+'</span></div><div class="pad"><div class="progress-track"><i style="width:'+percent+'%"></i></div><div class="row sectiongap">'+action(started?'View setup':'Edit setup','setup')+action('Overall standings','standings')+action('Point table studio','studio')+
+ (count?'<button class="btn danger" data-action="reset-scores">Reset scores</button>':'')+
+ (t.scoreResetBackup?'<button class="btn" data-action="restore-scores">Restore reset scores</button>':'')+'</div></div></section>'+
  '<section class="panel sectiongap"><div class="panelhead"><div><h2>Overall standings</h2><p>Updates after every confirmed match</p></div></div>'+(count?table(ranks):'<div class="empty">Standings will appear after the first match.</div>')+'</section>';
+}
+
+
+export function studioScoreEditor(t, selected='') {
+ const matches=t.matches.slice().sort((a,b)=>b.number-a.number);
+ const match=matches.find(m=>m.id===selected)||matches[0];
+ const intro='<section class="panel pad sectiongap"><h2>Manual score editor</h2><p class="muted">Edit a saved match to update the studio preview and cumulative standings.</p>';
+ if(!match)return intro+'<p class="muted">Save a match first to edit its scores.</p>'+action('Enter match','process',true)+'</section>';
+ const teams=t.teams.filter(team=>match.rows.some(r=>r.teamId===team.id));
+ return intro+'<label class="field">Match to edit<select id="studio-score-match" class="control">'+matches.map(m=>'<option value="'+esc(m.id)+'" '+(m.id===match.id?'selected':'')+'>Match '+m.number+'</option>').join('')+'</select></label>'+
+ '<form id="studio-score-form" data-id="'+esc(match.id)+'"><div class="tablewrap"><table><thead><tr><th>Team</th><th>Total points</th><th>Kills</th><th>Win</th></tr></thead><tbody>'+
+ teams.map((team,i)=>{
+  const r=match.rows.find(x=>x.teamId===team.id),v=score(r,t.rules);
+  return '<tr><td>'+esc(team.name)+'</td><td><input class="control score-input" aria-label="'+esc(team.name)+' total points" name="points'+i+'" type="number" min="0" step="any" required value="'+v.tp+'"></td>'+
+  '<td><input class="control score-input" aria-label="'+esc(team.name)+' kills" name="kills'+i+'" type="number" min="0" step="1" required value="'+r.kills+'"></td>'+
+  '<td><input type="checkbox" aria-label="'+esc(team.name)+' win" name="win'+i+'" '+(v.wins?'checked':'')+'></td></tr>';
+ }).join('')+'</tbody></table></div><div class="row sectiongap"><button class="btn primary" type="submit">Save score edits</button><button class="btn" type="reset">Reset unsaved edits</button></div><p id="studio-score-error" class="danger" role="alert"></p></form></section>';
 }

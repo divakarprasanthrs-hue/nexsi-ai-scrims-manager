@@ -9,7 +9,8 @@
 5. On **Match entry**, paste one result line per team in the same order. The format is \`total points, kills\`. Add \`, 1\` to the winner's line to record a win.
 6. Review the preview and confirm the match. The next match opens automatically. After the last match, the final standings open.
 7. Use **Match history** to correct a saved match. Corrections replace the old result and recalculate the standings.
-8. Use **Point table studio** to export standings graphics.
+8. Use **Point table studio** to edit saved match points, kills and wins manually, then export standings graphics.
+9. Use **Reset scores** on the dashboard to clear match results while keeping the roster and planned match count. **Restore reset scores** restores the last reset.
 
 Example for three teams
 

@@ -52,3 +52,29 @@ export function nextMatch(t) {
   for(let n=1;n<=Number(t.planned);n++) if(!used.has(n)) return n;
   return null;
 }
+
+
+export function saveMatchRows(t, number, rows) {
+  const old=t.matches.find(m=>Number(m.number)===number);
+  if(!Number.isInteger(number)||number<1||number>Number(t.planned))throw Error('Match is outside the planned count.');
+  if(!old&&number!==nextMatch(t))throw Error('Save the next match in sequence.');
+  if(!rows.length||new Set(rows.map(r=>r.teamId)).size!==rows.length)throw Error('Each team can appear once.');
+  const previous=new Map((old?.rows||[]).map(r=>[r.teamId,r]));
+  const merged=rows.map(r=>({...previous.get(r.teamId),...r}));
+  if(old)old.rows=merged;
+  else t.matches.push({id:crypto.randomUUID(),number,date:new Date().toISOString().slice(0,10),rows:merged});
+}
+
+export function resetResults(t) {
+  if(!t.matches.length)throw Error('There are no scores to reset.');
+  t.scoreResetBackup={matches:structuredClone(t.matches),date:new Date().toISOString()};
+  t.matches=[];
+  t.workflowLocked=true;
+}
+
+export function restoreResults(t) {
+  if(!t.scoreResetBackup)throw Error('No reset backup is available.');
+  t.matches=structuredClone(t.scoreResetBackup.matches);
+  delete t.scoreResetBackup;
+  t.workflowLocked=true;
+}

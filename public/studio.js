@@ -1,5 +1,5 @@
-import {orderedNames,parseMatchPaste,matchTemplate,nextMatch} from './workflow.mjs';
-import {setupView,entryView,previewRows,commandDashboard,locked,rosterList} from './simple-ui.mjs';
+import {orderedNames,parseMatchPaste,matchTemplate,nextMatch,saveMatchRows,resetResults,restoreResults} from './workflow.mjs';
+import {setupView,entryView,previewRows,commandDashboard,locked,rosterList,studioScoreEditor} from './simple-ui.mjs';
 import {recognizeImages} from './ocr-client.mjs';
 import {defaultRules,normalize,parseTeams,similarity,score,standings,validateRows} from './core.mjs';
 import {uid,demo} from './demo.mjs';
@@ -29,7 +29,7 @@ let page='Dashboard', exportMode='overall', exportMatch='', dimensions='1080x108
 for(const t of state.tournaments){
  if(t.matches.length)t.planned=Math.max(Number(t.planned)||1,...t.matches.map(m=>Number(m.number)||1));
 }
-let setupNew=false, entryNumber=null;const entryDrafts=new Map();
+let setupNew=false, entryNumber=null, studioEditMatch='';const entryDrafts=new Map();
 const active=()=>state.tournaments.find(t=>t.id===state.active)||state.tournaments[0];
 function save(){try{localStorage.setItem('nexsi-v1',JSON.stringify(state));return true;}catch{toast('Storage full. Export a backup and remove large images.');return false;}}
 let timer;function toast(s){const e=document.querySelector('#toast');e.textContent=s;e.style.display='block';clearTimeout(timer);timer=setTimeout(()=>e.style.display='none',3500);}
@@ -104,7 +104,7 @@ function studioView(){
  '<label class="field">Match<select id="export-match" class="control"><option value="">Latest match</option>'+t.matches.slice().sort((a,b)=>b.number-a.number).map(m=>'<option value="'+esc(m.id)+'">Match '+m.number+'</option>').join('')+'</select></label>'+
  '<label class="field">Dimensions<select id="dimensions" class="control"><option>1080x1080</option><option>1080x1350</option><option>1920x1080</option><option value="custom">Custom</option></select></label>'+
  '<div class="formgrid"><label class="field">Width<input id="cw" type="number" min="600" max="5000" value="1080"></label><label class="field">Height<input id="ch" type="number" min="600" max="5000" value="1080"></label></div>'+
- '<label class="field">Format<select id="format" class="control"><option>PNG</option><option>JPG</option><option>PDF</option></select></label>'+button('Download graphic','download-poster','primary','download')+'</div></div></div>';
+ '<label class="field">Format<select id="format" class="control"><option>PNG</option><option>JPG</option><option>PDF</option></select></label>' +button('Download graphic','download-poster','primary','download')+'</div></div></div>'+studioScoreEditor(t,studioEditMatch);
 }
 const terrainImage=new Image();terrainImage.src='/terrain.svg';terrainImage.onload=()=>{if(document.querySelector('#poster'))drawPoster();};
 const logoImage=new Image();logoImage.src='/nexsi-logo.png';logoImage.onload=()=>{if(document.querySelector('#poster'))drawPoster();};
@@ -305,6 +305,18 @@ document.addEventListener('click',e=>{
  case 'edit-tournament':tournamentForm(id);break;
  case 'switch':go('Tournaments');break;
  case 'switch-to':state.active=id;setupNew=false;entryNumber=null;page='Dashboard';commit('Tournament switched.');break;
+ case 'reset-scores':{
+  if(!t.matches.length)break;
+  confirmAction('Reset tournament scores','Clear all '+t.matches.length+' saved matches for '+t.name+'? The roster and planned match count will stay. You can restore this reset from the dashboard.',()=>{
+   resetResults(t);for(const key of entryDrafts.keys())if(key.startsWith(t.id+':'))entryDrafts.delete(key);
+  });break;
+ }
+ case 'restore-scores':{
+  if(!t.scoreResetBackup)break;
+  confirmAction('Restore reset scores','Replace the current saved matches with the scores from the last reset?',()=>{
+   restoreResults(t);for(const key of entryDrafts.keys())if(key.startsWith(t.id+':'))entryDrafts.delete(key);
+  });break;
+ }
  case 'reset-tournament':{const x=state.tournaments.find(z=>z.id===id);if(x)confirmAction('Reset matches','Delete all confirmed matches for '+x.name+'? This cannot be undone.',()=>{x.matches=[];});break;}
  case 'add-teams':go('Tournament setup');break;
  case 'edit-team':editTeam(id);break;
@@ -376,6 +388,19 @@ document.addEventListener('submit',e=>{
  const f=e.target;if(f.id==='dialog-form')return;
  if(f.id==='setup-form'){e.preventDefault();submitSetup(f,e.submitter);return;}
  if(f.id==='entry-form'){e.preventDefault();submitEntry(f);return;}
+ if(f.id==='studio-score-form'){
+  e.preventDefault();const t=active(),match=t.matches.find(m=>m.id===f.dataset.id),error=document.querySelector('#studio-score-error');
+  try{
+   if(!match)throw Error('Select a saved match.');
+   const teams=t.teams.filter(team=>match.rows.some(r=>r.teamId===team.id)),fd=new FormData(f);
+   const text=teams.map((team,i)=>[fd.get('points'+i),fd.get('kills'+i),fd.has('win'+i)?1:0].join(', ')).join('\n');
+   const rows=parseMatchPaste(text,teams,t.rules);
+   saveMatchRows(t,match.number,rows);entryDrafts.delete(t.id+':'+match.number);
+   studioEditMatch=match.id;if(exportMode==='match')exportMatch=match.id;
+   commit('Scores saved. Studio and standings updated.');
+  }catch(err){error.textContent=err.message;}
+  return;
+ }
  if(f.id==='upload-form'){e.preventDefault();analyze(f);return;}
  if(f.id==='rules-form'){e.preventDefault();const fd=new FormData(f),p=String(fd.get('placement')).split(',').map(x=>Number(x.trim())),k=Number(fd.get('kill'));if(!p.length||p.some(x=>!Number.isFinite(x)||x<0)||!Number.isFinite(k)||k<0){toast('Enter nonnegative scoring values.');return;}const tie=[0,1,2].map(i=>fd.get('tie'+i));if(new Set(tie).size!==3){toast('Choose each tie-break once.');return;}active().rules={kill:k,placement:p,tie};commit('Scoring saved and standings recalculated.');}
  if(f.id==='settings-form'){e.preventDefault();const fd=new FormData(f);state.social={discord:fd.get('discord'),instagram:fd.get('instagram'),handle:fd.get('handle')};commit('Settings saved.');}
@@ -393,6 +418,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',async e=>{
  const el=e.target;
  if(el.id==='entry-number'){go('Match entry',{number:Number(el.value)});return;}
+ if(el.id==='studio-score-match'){studioEditMatch=el.value;render();return;}
  if(el.id==='mode'){exportMode=el.value;drawPoster();}
  if(el.id==='export-match'){exportMatch=el.value;drawPoster();}
  if(el.id==='dimensions'){dimensions=el.value;drawPoster();}
