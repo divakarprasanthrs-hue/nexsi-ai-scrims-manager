@@ -1,65 +1,43 @@
-# NEXSI ESPORTS · Scrims Manager
+# NEXSI ESPORTS — Scrims Manager
 
-A branded tournament workspace for Free Fire scrims. The dashboard supports independent tournaments, team rosters, lobby review, confirmed match results, cumulative scoring and standings graphics.
+## Tournament workflow
 
-## Run locally
+1. Open **Tournament setup** or select **New tournament**.
+2. Enter the tournament name, date, number of matches and points per kill.
+3. Paste shortlisted teams one per line in slot order. Numbered lists are accepted. The roster preview shows the order.
+4. Select **Start tournament** to lock the roster and match count. **Save draft** keeps the setup editable.
+5. On **Match entry**, paste one result line per team in the same order. The format is \`total points, kills\`. Add \`, 1\` to the winner's line to record a win.
+6. Review the preview and confirm the match. The next match opens automatically. After the last match, the final standings open.
+7. Use **Match history** to correct a saved match. Corrections replace the old result and recalculate the standings.
+8. Use **Point table studio** to export standings graphics.
 
-Use Node.js 22 or newer.
+Example for three teams
+
+~~~text
+17, 5, 1
+12, 3
+8, 2
+~~~
+
+Named lines also work, for example \`NEXSI ESPORTS | 17 | 5 | 1\`. Names must follow the shortlist order. The entered total is authoritative. For pasted scores, the P.P column represents the remaining points after kill points, including any adjustments.
+
+Workspace data is stored in the current browser. Use **Settings → Download backup** to save a copy. Data does not sync across devices or accounts.
+
+## Development
 
 ~~~sh
 pnpm install
 pnpm dev
-~~~
-
-Open http://localhost:3000. The landing page is at /welcome.html. The workspace starts empty. Select **Explore sample** on the empty leaderboard to open a separate example with 12 teams and three matches.
-
-## Workspace behavior
-
-- Create or switch tournaments in **Tournaments**.
-- Import team names one per line in **Teams**. CSV files use the team name as the first column and player names in the remaining columns.
-- Edit team rosters and logos from the team list.
-- Enter lobby mappings manually or review OCR suggestions.
-- Confirm results in **Match processing**. Placement, kills, bonuses and penalties are editable. Optional player statistics use one `name: kills` entry per line.
-- Correct or delete a match from **Match history**. Standings are recalculated from confirmed results.
-- Adjust scoring and tie-break order in **Scoring rules**.
-- Export PNG, JPG or PDF graphics from **Point table studio** or **Export center**.
-- Configure the Discord invite and Instagram link in **Settings**. The Discord invite is blank until provided.
-- Download and restore workspace backups in **Settings**.
-
-Workspace records currently live in the browser's local storage. They do not sync across devices or accounts. Backups can be restored in the same application.
-
-## OCR
-
-Screenshot recognition runs in the browser using bundled Tesseract.js 7, its WebAssembly engine and the English recognition model. No OCR server, API key or environment variable is required. Images remain in the browser during recognition.
-
-Choose screenshots in **Lobby analysis** or **Match processing**, then select **Analyze screenshots**. The first run downloads the bundled engine and model. Review and correct the extracted text before confirming results. Recognition accuracy depends on screenshot quality and layout.
-
-The vendored OCR assets and their licenses are in `public/ocr`. They are served with the application on Vercel.
-
-## Build and tests
-
-~~~sh
 pnpm test
 pnpm build
-pnpm start
 ~~~
 
-Tests cover normalization, duplicate detection, fuzzy matching, scoring, cumulative standings and invalid match rows.
+The dashboard is at http://localhost:3000. The application uses Next.js for hosting and browser modules for the tournament workspace.
 
-## Deployment status
+The OCR engine remains bundled in \`public/ocr\` for future use. The simplified workflow uses pasted scores and does not require OCR.
 
-The Next.js application can be built on Vercel using the Next.js framework preset and the `pnpm build` build command. OCR assets are included in the repository and require no additional hosting.
+## Deployment
 
-Vercel can build production deployments from the production branch and previews from pull requests.
+The GitHub repository is connected to Vercel. Changes pushed to \`main\` trigger production builds.
 
-## Persistence and account support
-
-The Supabase SQL file is a **data-model draft**. The current workspace does not connect to Supabase, provide administrator login, or synchronize records. Those capabilities remain to be implemented before this can be used as a shared production administration system. The draft has not been applied to a database.
-
-## Project layout
-
-- `app/` — Next.js entry point
-- `public/` — dashboard, styles, scoring logic, sample workspace and brand assets
-- `public/ocr/` — bundled Tesseract.js engine and English model
-- `supabase/` — draft relational model
-- `tests/` — scoring and validation tests
+The \`supabase\` SQL file is a data-model draft. Shared database persistence and administrator accounts are not connected.

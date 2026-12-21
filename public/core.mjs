@@ -17,13 +17,18 @@ export function similarity(a,b){
   return 1-row[b.length]/Math.max(a.length,b.length);
 }
 export function score(row,rules){
-  const kp=Number(row.kills)*Number(rules.kill), pp=Number(rules.placement[Number(row.place)-1]??0);
+  const kp=Number(row.kills)*Number(rules.kill);
+  if (row.totalPoints != null) {
+    const tp=Number(row.totalPoints);
+    return {kp,pp:Math.round((tp-kp)*1e8)/1e8,tp,wins:Number(row.win||0),adjustment:0};
+  }
+  const pp=Number(rules.placement[Number(row.place)-1]??0);
   const adjustment=Number(row.bonus||0)-Number(row.penalty||0);
   return {kp,pp,tp:kp+pp+adjustment,wins:Number(row.place)===1?1:0,adjustment};
 }
 export function standings(teams,matches,rules){
   const map=new Map(teams.map(t=>[t.id,{id:t.id,name:t.name,logo:t.logo||'',kp:0,pp:0,tp:0,wins:0,kills:0,best:Infinity,played:0}]));
-  for(const m of matches) for(const r of m.rows){const t=map.get(r.teamId);if(!t)continue;const s=score(r,rules);t.kp+=s.kp;t.pp+=s.pp;t.tp+=s.tp;t.wins+=s.wins;t.kills+=Number(r.kills);t.best=Math.min(t.best,Number(r.place));t.played++;}
+  for(const m of matches) for(const r of m.rows){const t=map.get(r.teamId);if(!t)continue;const s=score(r,rules);t.kp+=s.kp;t.pp+=s.pp;t.tp+=s.tp;t.wins+=s.wins;t.kills+=Number(r.kills);if(Number(r.place)>0)t.best=Math.min(t.best,Number(r.place));t.played++;}
   return [...map.values()].sort((a,b)=>{
     if(b.tp!==a.tp)return b.tp-a.tp;
     for(const key of rules.tie||['kp','wins','best']){

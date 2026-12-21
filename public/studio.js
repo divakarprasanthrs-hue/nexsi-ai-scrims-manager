@@ -1,3 +1,5 @@
+import {orderedNames,parseMatchPaste,matchTemplate,nextMatch} from './workflow.mjs';
+import {setupView,entryView,previewRows,commandDashboard,locked,rosterList} from './simple-ui.mjs';
 import {recognizeImages} from './ocr-client.mjs';
 import {defaultRules,normalize,parseTeams,similarity,score,standings,validateRows} from './core.mjs';
 import {uid,demo} from './demo.mjs';
@@ -19,16 +21,20 @@ const paths={
 };
 const icon=n=>'<span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[n]||paths.grid)+'</svg></span>';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nav=[['Workspace',[['Dashboard','grid'],['Tournaments','trophy'],['Teams','users']]],['Match operations',[['Lobby analysis','image'],['Match processing','spark'],['Match history','clock']]],['Analytics & design',[['Standings','chart'],['Point table studio','layers'],['Scoring rules','sliders'],['Export center','download']]],['System',[['Settings','settings']]]];
+const nav=[['Tournament',[['Dashboard','grid'],['Tournaments','trophy'],['Tournament setup','sliders'],['Match entry','spark']]],['Results',[['Overall standings','chart'],['Match history','clock'],['Point table studio','layers']]],['System',[['Settings','settings']]]];
 let state;
 try{state=JSON.parse(localStorage.getItem('nexsi-v1'));}catch{}
 if(!state||!Array.isArray(state.tournaments)||!state.tournaments.length)state={tournaments:[{id:'workspace',name:'NEXSI Scrims Workspace',date:'',category:'Free Fire · Battle Royale',capacity:12,planned:6,status:'Upcoming',rules:defaultRules(),teams:[],matches:[],lobbies:[],uploads:[]}],active:'workspace',social:{discord:'',instagram:'https://www.instagram.com/nexisesp.in/',handle:'@nexisesp.in'},worker:''};
 let page='Dashboard', exportMode='overall', exportMatch='', dimensions='1080x1080', customW=1080, customH=1080, review=null, lobbyReview=null;
+for(const t of state.tournaments){
+ if(t.matches.length)t.planned=Math.max(Number(t.planned)||1,...t.matches.map(m=>Number(m.number)||1));
+}
+let setupNew=false, entryNumber=null;const entryDrafts=new Map();
 const active=()=>state.tournaments.find(t=>t.id===state.active)||state.tournaments[0];
 function save(){try{localStorage.setItem('nexsi-v1',JSON.stringify(state));return true;}catch{toast('Storage full. Export a backup and remove large images.');return false;}}
 let timer;function toast(s){const e=document.querySelector('#toast');e.textContent=s;e.style.display='block';clearTimeout(timer);timer=setTimeout(()=>e.style.display='none',3500);}
 function commit(message){save();render();if(message)toast(message);}
-function go(p){page=p;document.querySelector('.sidebar')?.classList.remove('open');render();window.scrollTo(0,0);}
+function go(p,options={}){setupNew=!!options.new;entryNumber=options.number??null;page=p;document.querySelector('.sidebar')?.classList.remove('open');render();window.scrollTo(0,0);}
 function button(label,action,cls='',ic=''){return '<button class="btn '+cls+'" data-action="'+action+'">'+(ic?icon(ic):'')+esc(label)+'</button>';}
 function head(title,desc,actions=''){return '<div class="pagehead"><div><h1>'+esc(title)+'</h1><p class="sub">'+esc(desc)+'</p></div><div class="row">'+actions+'</div></div>';}
 function initials(name){return name.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();}
@@ -59,11 +65,14 @@ function render(){
 }
 function view(t){
  switch(page){
- case 'Dashboard':return dashboard();
- case 'Tournaments':return head(page,'Manage independent tournament workspaces.',button('Create tournament','new-tournament','primary','plus'))+'<div class="cards">'+state.tournaments.map(x=>'<div class="panel pad row between"><div><h2>'+esc(x.name)+'</h2><p class="muted">'+esc(x.date)+' · '+x.teams.length+' teams · '+esc(x.status)+'</p></div><div class="row">'+button(x.id===t.id?'Active':'Switch','switch-to','') .replace('data-action="switch-to"','data-action="switch-to" data-id="'+esc(x.id)+'"')+'<button class="btn" data-action="edit-tournament" data-id="'+esc(x.id)+'">Edit</button><button class="btn danger" data-action="reset-tournament" data-id="'+esc(x.id)+'">Reset matches</button></div></div>').join('')+'</div>';
+ case 'Dashboard':return commandDashboard(t,table);
+ case 'Tournament setup':return setupView(t,setupNew);
+ case 'Match entry':return entryView(t,entryNumber,entryDrafts.get(active().id+':'+(entryNumber||nextMatch(t)||Math.max(1,...t.matches.map(m=>m.number))))??null);
+ case 'Tournaments':return head(page,'Select a tournament or create a new one.',button('New tournament','new-tournament','primary','plus'))+'<div class="cards">'+state.tournaments.map(x=>'<div class="panel pad row between"><div><h2>'+esc(x.name)+'</h2><p class="muted">'+x.teams.length+' teams · '+x.matches.length+' / '+x.planned+' matches</p></div><button class="btn" data-action="switch-to" data-id="'+esc(x.id)+'">'+(x.id===t.id?'Open active':'Switch')+'</button></div>').join('')+'</div>';
+ case 'Overall standings':return head(page,'Cumulative results from all saved matches.',button('Export graphic','studio','primary','download'))+'<section class="panel">'+table(standings(t.teams,t.matches,t.rules))+'</section>';
  case 'Teams':return head(page,'Registered teams for '+t.name,button('Import / add teams','add-teams','primary','plus'))+'<div class="panel pad cards">'+(t.teams.length?t.teams.map((x,i)=>'<div class="item row between"><div class="team"><span class="teamlogo">'+esc(initials(x.name))+'</span>'+esc(x.name)+' <span class="pill">#'+(i+1)+'</span></div><div class="row"><button class="btn" data-action="edit-team" data-id="'+esc(x.id)+'">Edit roster</button><button class="btn danger" data-action="delete-team" data-id="'+esc(x.id)+'">Remove</button></div></div>').join(''):'<div class="empty">Add teams to start your tournament.</div>')+'</div>';
  case 'Standings':return head(page,'Cumulative scores for '+t.name,button('Open studio','studio','primary','layers'))+'<section class="panel"><div class="panelhead"><h2>Overall standings</h2></div>'+table(standings(t.teams,t.matches,t.rules))+'</section>';
- case 'Match history':return head(page,'Review and correct confirmed matches.',button('Process match','process','primary','spark'))+historyList(t.matches.slice().sort((a,b)=>b.number-a.number));
+ case 'Match history':return head(page,'Review or correct saved results.',button('Enter next match','process','primary','spark'))+'<section class="panel pad cards">'+(t.matches.length?t.matches.slice().sort((a,b)=>a.number-b.number).map(m=>'<div class="item row between"><div><b>Match '+m.number+'</b><p class="muted">'+esc(m.date||'')+' · '+m.rows.length+' teams</p></div><button class="btn" data-action="edit-match" data-id="'+esc(m.id)+'">Review / correct</button></div>').join(''):'<p class="muted">No matches saved yet.</p>')+'</section>';
  case 'Scoring rules':return rulesView(t);
  case 'Lobby analysis':return uploadView('lobby');
  case 'Match processing':return uploadView('match');
@@ -289,35 +298,93 @@ document.addEventListener('click',e=>{
  case 'menu':document.querySelector('.sidebar').classList.toggle('open');break;
  case 'close':modal.close();break;
  case 'load-demo':if(!state.tournaments.some(x=>x.id==='demo'))state.tournaments.push(demo());state.active='demo';page='Dashboard';commit('Sample workspace opened.');break;
- case 'new-tournament':tournamentForm();break;
+ case 'new-tournament':go('Tournament setup',{new:true});break;
+ case 'setup':go('Tournament setup');break;
+ case 'fill-template':{const box=document.querySelector('#entry-text');if(box){box.value=matchTemplate(t.teams,[],t.rules);box.dispatchEvent(new Event('input',{bubbles:true}));}break;}
+ case 'clear-entry':{const box=document.querySelector('#entry-text');if(box){box.value='';box.dispatchEvent(new Event('input',{bubbles:true}));}break;}
  case 'edit-tournament':tournamentForm(id);break;
  case 'switch':go('Tournaments');break;
- case 'switch-to':state.active=id;page='Dashboard';commit('Tournament switched.');break;
+ case 'switch-to':state.active=id;setupNew=false;entryNumber=null;page='Dashboard';commit('Tournament switched.');break;
  case 'reset-tournament':{const x=state.tournaments.find(z=>z.id===id);if(x)confirmAction('Reset matches','Delete all confirmed matches for '+x.name+'? This cannot be undone.',()=>{x.matches=[];});break;}
- case 'add-teams':addTeams();break;
+ case 'add-teams':go('Tournament setup');break;
  case 'edit-team':editTeam(id);break;
  case 'delete-team':if(t.matches.some(m=>m.rows.some(r=>r.teamId===id))){toast('Remove this team’s match results before removing the team.');break;}confirmAction('Remove team','Remove this team from the tournament?',()=>{t.teams=t.teams.filter(x=>x.id!==id);t.lobbies=t.lobbies.filter(x=>x.teamId!==id);});break;
  case 'lobby':go('Lobby analysis');break;
  case 'manual-lobby':lobbyForm();break;
- case 'process':matchForm();break;
- case 'edit-match':matchForm(id);break;
+ case 'process':go(locked(t)?'Match entry':'Tournament setup');break;
+ case 'edit-match':{const m=t.matches.find(x=>x.id===id);if(m)go('Match entry',{number:m.number});break;}
  case 'delete-match':confirmAction('Delete match','Delete this match and recalculate overall standings?',()=>{t.matches=t.matches.filter(m=>m.id!==id);});break;
  case 'view-match':{const m=t.matches.find(x=>x.id===id);if(!m)break;dialog('Match '+m.number,table(standings(t.teams.filter(x=>m.rows.some(r=>r.teamId===x.id)),[m],t.rules)),'Done',()=>{},true);break;}
- case 'standings':go('Standings');break;
+ case 'standings':go('Overall standings');break;
  case 'history':go('Match history');break;
  case 'studio':go('Point table studio');break;
  case 'download-poster':exportPoster().catch(()=>toast('Could not export graphic.'));break;
  case 'backup':download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),'nexsi-workspace.json');break;
  }
 });
+
+function updateSetupPreview(){
+ const box=document.querySelector('#setup-teams');if(!box)return;
+ const count=document.querySelector('#team-count'),preview=document.querySelector('#roster-preview'),error=document.querySelector('#setup-error');
+ try {
+  const names=orderedNames(box.value);
+  count.textContent=names.length+' teams';
+  preview.innerHTML=names.length?rosterList(names.map(name=>({name}))):'';
+  error.textContent='';
+ } catch(err){count.textContent='Check shortlist';preview.innerHTML='';error.textContent=err.message;}
+}
+function updateEntryPreview(showError=false){
+ const box=document.querySelector('#entry-text');if(!box)return;
+ const preview=document.querySelector('#entry-preview'),error=document.querySelector('#entry-error');
+ try{
+  const rows=parseMatchPaste(box.value,active().teams,active().rules);
+  preview.innerHTML='<h3>Results preview</h3>'+previewRows(rows,active());error.textContent='';
+ }catch(err){preview.innerHTML='';error.textContent=showError?err.message:'Complete every team line to preview results.';}
+}
+function submitSetup(form,submitter){
+ const fd=new FormData(form),intent=submitter?.value||'start',t=active();
+ try{
+  if(!setupNew&&locked(t))throw Error('This tournament is already started. Create a new tournament to change the roster.');
+  const names=orderedNames(fd.get('teams')),planned=Number(fd.get('planned')),kill=Number(fd.get('kill')),name=String(fd.get('name')).trim();
+  if(!name||!names.length||!Number.isInteger(planned)||planned<1||planned>1000||!Number.isFinite(kill)||kill<0)throw Error('Enter a name, valid match count, and at least one team.');
+  if(names.length>100)throw Error('Use at most 100 teams.');
+  const target=setupNew?{id:uid(),teams:[],matches:[],lobbies:[],uploads:[],rules:defaultRules()}:t;
+  const prior=new Map(target.teams.map(team=>[normalize(orderedNames(team.name)[0]||team.name),team]));
+  target.teams=names.map(n=>({...prior.get(normalize(n)),id:prior.get(normalize(n))?.id||uid(),name:n,players:prior.get(normalize(n))?.players||[],logo:prior.get(normalize(n))?.logo||''}));
+  Object.assign(target,{name,date:fd.get('date'),planned,capacity:Math.max(12,names.length),category:target.category||'Free Fire · Battle Royale',status:intent==='start'?'Active':'Upcoming',workflowLocked:intent==='start',rules:{...target.rules,kill}});
+  if(setupNew){state.tournaments.push(target);state.active=target.id;}
+  setupNew=false;entryNumber=null;
+  page=intent==='start'?'Match entry':'Dashboard';commit(intent==='start'?'Tournament started. Enter match 1.':'Draft saved.');
+ }catch(err){document.querySelector('#setup-error').textContent=err.message;}
+}
+function submitEntry(form){
+ const t=active(),number=Number(form.dataset.number),box=form.elements.results;
+ try{
+  if(!locked(t))throw Error('Start the tournament first.');
+  const old=t.matches.find(m=>m.number===number);
+  if(!old&&number!==nextMatch(t))throw Error('Save the next match in sequence.');
+  if(number<1||number>t.planned)throw Error('Match exceeds the planned count.');
+  const rows=parseMatchPaste(box.value,t.teams,t.rules);
+  const data={number,date:old?.date||new Date().toISOString().slice(0,10),rows};
+  if(old)Object.assign(old,data);else t.matches.push({id:uid(),...data});
+  entryDrafts.delete(t.id+':'+number);
+  const next=nextMatch(t);entryNumber=null;page=next?'Match entry':'Overall standings';
+  commit(old?'Correction saved. Standings updated.':next?'Match saved. Ready for match '+next+'.':'Tournament complete. Final standings updated.');
+ }catch(err){document.querySelector('#entry-error').textContent=err.message;}
+}
 document.addEventListener('submit',e=>{
  const f=e.target;if(f.id==='dialog-form')return;
+ if(f.id==='setup-form'){e.preventDefault();submitSetup(f,e.submitter);return;}
+ if(f.id==='entry-form'){e.preventDefault();submitEntry(f);return;}
  if(f.id==='upload-form'){e.preventDefault();analyze(f);return;}
  if(f.id==='rules-form'){e.preventDefault();const fd=new FormData(f),p=String(fd.get('placement')).split(',').map(x=>Number(x.trim())),k=Number(fd.get('kill'));if(!p.length||p.some(x=>!Number.isFinite(x)||x<0)||!Number.isFinite(k)||k<0){toast('Enter nonnegative scoring values.');return;}const tie=[0,1,2].map(i=>fd.get('tie'+i));if(new Set(tie).size!==3){toast('Choose each tie-break once.');return;}active().rules={kill:k,placement:p,tie};commit('Scoring saved and standings recalculated.');}
  if(f.id==='settings-form'){e.preventDefault();const fd=new FormData(f);state.social={discord:fd.get('discord'),instagram:fd.get('instagram'),handle:fd.get('handle')};commit('Settings saved.');}
 });
 document.addEventListener('input',e=>{
- const el=e.target,m=el.name?.match(/^players(\d+)$/);
+ const el=e.target;
+ if(el.id==='setup-teams'){updateSetupPreview();return;}
+ if(el.id==='entry-text'){const n=Number(document.querySelector('#entry-form').dataset.number);entryDrafts.set(active().id+':'+n,el.value);updateEntryPreview();return;}
+ const m=el.name?.match(/^players(\d+)$/);
  if(!m||!el.closest('#dialog-form'))return;
  const form=el.closest('form'),lines=el.value.split(/\r?\n/).filter(x=>x.trim());
  const values=lines.map(x=>x.match(/^(.+):\s*(\d+)\s*$/));
@@ -325,6 +392,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',async e=>{
  const el=e.target;
+ if(el.id==='entry-number'){go('Match entry',{number:Number(el.value)});return;}
  if(el.id==='mode'){exportMode=el.value;drawPoster();}
  if(el.id==='export-match'){exportMatch=el.value;drawPoster();}
  if(el.id==='dimensions'){dimensions=el.value;drawPoster();}
@@ -334,6 +402,6 @@ document.addEventListener('change',async e=>{
  }
 });
 const originalRender=render;
-render=function(){originalRender();if(document.querySelector('#poster')){document.querySelector('#mode').value=exportMode;document.querySelector('#export-match').value=exportMatch;document.querySelector('#dimensions').value=dimensions;document.querySelector('#cw').value=customW;document.querySelector('#ch').value=customH;drawPoster();}};
+render=function(){originalRender();updateSetupPreview();updateEntryPreview();if(document.querySelector('#poster')){document.querySelector('#mode').value=exportMode;document.querySelector('#export-match').value=exportMatch;document.querySelector('#dimensions').value=dimensions;document.querySelector('#cw').value=customW;document.querySelector('#ch').value=customH;drawPoster();}};
 render();
 
